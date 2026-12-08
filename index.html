@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taller Mecánico LOS VAGOS | Facturación ER:LC</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Chakra Petch (Urban/Garage aesthetic) & JetBrains Mono (Receipt/Numbers) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Garage Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Chakra Petch', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        vagos: {
+                            amber: '#f59e0b',
+                            orange: '#ea580c',
+                            dark: '#09090b',
+                            card: '#121215',
+                            border: '#27272a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom scrollbar for dark garage theme */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09090b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #f59e0b;
+        }
+
+        /* Subtle carbon fiber / grid background pattern */
+        .bg-garage-pattern {
+            background-color: #09090b;
+            background-image: radial-gradient(#27272a 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        /* Receipt jagged bottom edge effect */
+        .receipt-edge {
+            background: linear-gradient(-45deg, transparent 8px, #18181b 0), linear-gradient(45deg, transparent 8px, #18181b 0);
+            background-repeat: repeat-x;
+            background-position: left bottom;
+            background-size: 16px 16px;
+        }
+
+        /* Print optimization: Only print the receipt cleanly */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-receipt, #printable-receipt * {
+                visibility: visible;
+            }
+            #printable-receipt {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                max-width: 100%;
+                box-shadow: none !important;
+                border: 2px solid #000 !important;
+                background: #ffffff !important;
+                color: #000000 !important;
+            }
+            #printable-receipt .print-dark-text {
+                color: #000000 !important;
+            }
+            #printable-receipt .print-muted-text {
+                color: #4b5563 !important;
+            }
+            #printable-receipt .print-bg-light {
+                background-color: #f3f4f6 !important;
+                border-color: #d1d5db !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-garage-pattern text-zinc-100 min-h-screen flex flex-col antialiased selection:bg-amber-500 selection:text-black">
+
+    <!-- Toast Notification Container (Replaces alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Custom Confirmation Modal (Replaces confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center gap-3 text-amber-500 mb-3">
+                <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
+                <h3 id="confirm-title" class="font-display font-bold text-xl uppercase tracking-wide text-white">Confirmar acción</h3>
+            </div>
+            <p id="confirm-message" class="text-zinc-300 text-sm mb-6">¿Estás seguro de que deseas continuar?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-medium text-sm transition">
+                    Cancelar
+                </button>
+                <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-sm transition">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Navigation / Header -->
+    <header class="border-b border-zinc-800/90 bg-zinc-950/90 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <!-- Brand Identity -->
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 border border-amber-400/30 shrink-0">
+                    <i class="fa-solid fa-wrench text-zinc-950 text-2xl -rotate-12"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-display font-bold text-xl sm:text-2xl tracking-wider uppercase text-white">
+                            TALLER MECÁNICO <span class="text-amber-500">LOS VAGOS</span>
+                        </h1>
+                        <span class="px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-widest bg-amber-500/10 text-amber-400 border border-amber-500/30 rounded-md">
+                            ER:LC
+                        </span>
+                    </div>
+                    <p class="text-xs text-zinc-400 flex items-center gap-2">
+                        <span><i class="fa-solid fa-location-dot text-amber-500 mr-1"></i>Liberty County • Servicio Oficial & Tuning</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Invoice Counter & Quick Actions -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-between sm:justify-end">
+                <div class="flex items-center gap-2 bg-zinc-900 border border-zinc-800 px-3 py-2 rounded-xl">
+                    <span class="text-xs text-zinc-400 uppercase font-semibold">Factura:</span>
+                    <input type="text" id="invoice-number" value="#LV-001" class="bg-transparent font-mono font-bold text-amber-400 w-24 focus:outline-none focus:ring-1 focus:ring-amber-500 rounded px-1 text-sm">
+                </div>
+                <button onclick="resetForm()" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs sm:text-sm font-medium border border-zinc-700 transition flex items-center gap-2 cursor-pointer" title="Iniciar nueva factura">
+                    <i class="fa-solid fa-file-circle-plus text-amber-400"></i>
+                    <span>Nueva Factura</span>
+                </button>
+                <button onclick="toggleHistoryDrawer()" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs sm:text-sm font-medium border border-zinc-700 transition flex items-center gap-2 cursor-pointer relative">
+                    <i class="fa-solid fa-clock-rotate-left text-amber-500"></i>
+                    <span>Historial</span>
+                    <span id="history-badge" class="bg-amber-500 text-zinc-950 font-mono font-bold text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+            <!-- LEFT COLUMN: Editor & Catalog (7 cols on lg) -->
+            <div class="lg:col-span-7 space-y-6">
+
+                <!-- 1. Datos de Servicio (Mecánico y Cliente) -->
+                <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <div class="flex items-center justify-between border-b border-zinc-800 pb-3 mb-4">
+                        <h2 class="font-display font-bold text-lg uppercase tracking-wide text-white flex items-center gap-2">
+                            <i class="fa-solid fa-id-card-clip text-amber-500"></i>
+                            <span>1. Datos del Servicio y Vehículo</span>
+                        </h2>
+                        <button onclick="updateDateTime()" class="text-xs text-amber-400 hover:text-amber-300 flex items-center gap-1.5 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20 transition cursor-pointer">
+                            <i class="fa-solid fa-arrows-rotate"></i>
+                            <span>Actualizar Hora</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Mechanic Info -->
+                        <div class="space-y-3 bg-zinc-950/60 p-3.5 rounded-xl border border-zinc-800/80">
+                            <div class="text-xs font-bold uppercase tracking-wider text-amber-500 flex items-center gap-1.5">
+                                <i class="fa-solid fa-user-gear"></i> Mecánico Responsable
+                            </div>
+                            <div>
+                                <label class="block text-xs text-zinc-400 mb-1">Usuario Roblox / Nombre IC</label>
+                                <input type="text" id="mech-roblox" placeholder="Ej. ElVago_Chief" oninput="renderReceipt()"
+                                    class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-zinc-400 mb-1">Tag de Discord (Opcional)</label>
+                                <input type="text" id="mech-discord" placeholder="Ej. @elvago99" oninput="renderReceipt()"
+                                    class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none transition">
+                            </div>
+                        </div>
+
+                        <!-- Client & Vehicle Info -->
+                        <div class="space-y-3 bg-zinc-950/60 p-3.5 rounded-xl border border-zinc-800/80">
+                            <div class="text-xs font-bold uppercase tracking-wider text-orange-400 flex items-center gap-1.5">
+                                <i class="fa-solid fa-car-side"></i> Datos del Cliente y Vehículo
+                            </div>
+                            <div>
+                                <label class="block text-xs text-zinc-400 mb-1">Cliente (Usuario Roblox)</label>
+                                <input type="text" id="client-roblox" placeholder="Ej. JuanPerez_RP" oninput="renderReceipt()"
+                                    class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none transition">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs text-zinc-400 mb-1">Matrícula / Placa</label>
+                                    <input type="text" id="vehicle-plate" placeholder="Ej. VAG-420" oninput="this.value = this.value.toUpperCase(); renderReceipt()"
+                                        class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-xl px-3 py-2 text-sm font-mono uppercase text-amber-300 placeholder-zinc-600 focus:outline-none transition">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-zinc-400 mb-1">Modelo Vehículo</label>
+                                    <input type="text" id="vehicle-model" placeholder="Ej. Charger SRT" oninput="renderReceipt()"
+                                        class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none transition">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Date/Time Display Bar -->
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400 bg-zinc-950/80 px-3.5 py-2 rounded-xl border border-zinc-800/80">
+                        <span class="flex items-center gap-1.5">
+                            <i class="fa-regular fa-calendar text-amber-500"></i>
+                            Fecha y Hora de Emisión:
+                        </span>
+                        <input type="text" id="invoice-datetime" oninput="renderReceipt()" class="bg-transparent font-mono text-zinc-200 text-right focus:outline-none focus:text-amber-400 w-48">
+                    </div>
+                </section>
+
+                <!-- 2. Catálogo Rápido ER:LC -->
+                <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3 mb-4">
+                        <div>
+                            <h2 class="font-display font-bold text-lg uppercase tracking-wide text-white flex items-center gap-2">
+                                <i class="fa-solid fa-bolt text-amber-500"></i>
+                                <span>2. Catálogo Rápido ER:LC</span>
+                            </h2>
+                            <p class="text-xs text-zinc-400">Haz clic para añadir a la factura o edita el precio base directamente.</p>
+                        </div>
+                        <button onclick="resetCatalogDefaults()" class="text-xs text-zinc-400 hover:text-white underline cursor-pointer">
+                            Restaurar precios
+                        </button>
+                    </div>
+
+                    <!-- Quick Catalog Grid -->
+                    <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <!-- Rendered dynamically via JS -->
+                    </div>
+                </section>
+
+                <!-- 3. Conceptos Personalizados y Desglose -->
+                <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <h2 class="font-display font-bold text-lg uppercase tracking-wide text-white flex items-center gap-2 border-b border-zinc-800 pb-3 mb-4">
+                        <i class="fa-solid fa-list-check text-amber-500"></i>
+                        <span>3. Líneas de Factura y Ajustes</span>
+                    </h2>
+
+                    <!-- Add Custom Item Form -->
+                    <form onsubmit="addCustomItem(event)" class="grid grid-cols-12 gap-2 mb-5 bg-zinc-950/70 p-3 rounded-xl border border-zinc-800">
+                        <div class="col-span-12 sm:col-span-6">
+                            <label class="block text-[11px] text-zinc-400 mb-1">Concepto Personalizado</label>
+                            <input type="text" id="custom-desc" required placeholder="Ej. Instalación Turbo / Blindaje"
+                                class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-lg px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none">
+                        </div>
+                        <div class="col-span-4 sm:col-span-2">
+                            <label class="block text-[11px] text-zinc-400 mb-1">Cant.</label>
+                            <input type="number" id="custom-qty" value="1" min="1" max="99" required
+                                class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-lg px-2.5 py-2 text-sm font-mono text-white text-center focus:outline-none">
+                        </div>
+                        <div class="col-span-5 sm:col-span-2">
+                            <label class="block text-[11px] text-zinc-400 mb-1">Precio ($)</label>
+                            <input type="number" id="custom-price" min="0" step="1" required placeholder="350"
+                                class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-lg px-2.5 py-2 text-sm font-mono text-white focus:outline-none">
+                        </div>
+                        <div class="col-span-3 sm:col-span-2 flex items-end">
+                            <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold py-2 px-3 rounded-lg text-sm transition flex items-center justify-center gap-1 cursor-pointer shadow-md shadow-amber-500/10">
+                                <i class="fa-solid fa-plus"></i>
+                                <span class="hidden sm:inline">Añadir</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Active Invoice Items Table -->
+                    <div class="overflow-x-auto mb-5">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-zinc-800 text-[11px] uppercase tracking-wider text-zinc-400">
+                                    <th class="py-2 px-2">Servicio / Pieza</th>
+                                    <th class="py-2 px-2 text-center w-20">Cant.</th>
+                                    <th class="py-2 px-2 text-right w-24">Unitario</th>
+                                    <th class="py-2 px-2 text-right w-24">Total</th>
+                                    <th class="py-2 px-1 text-center w-10"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="items-table-body" class="divide-y divide-zinc-800/60 text-sm">
+                                <!-- Dynamic items -->
+                            </tbody>
+                        </table>
+                        <div id="empty-items-msg" class="text-center py-8 text-zinc-500 text-sm border border-dashed border-zinc-800 rounded-xl mt-2">
+                            <i class="fa-solid fa-wrench text-2xl mb-2 text-zinc-700 block"></i>
+                            No hay servicios añadidos aún. Selecciona del catálogo superior o añade uno personalizado.
+                        </div>
+                    </div>
+
+                    <!-- Modifiers: Discount, Tip & Notes -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-zinc-800">
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1 flex items-center justify-between">
+                                <span>Descuento (%)</span>
+                                <span class="text-[10px] text-amber-500">VIP / Alianza</span>
+                            </label>
+                            <div class="relative">
+                                <input type="number" id="discount-percent" value="0" min="0" max="100" oninput="renderReceipt()"
+                                    class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-xl px-3 py-2 text-sm font-mono text-white pr-8 focus:outline-none">
+                                <span class="absolute right-3 top-2 text-zinc-500 font-mono text-sm">%</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1 flex items-center justify-between">
+                                <span>Propina / Extra ($)</span>
+                                <span class="text-[10px] text-emerald-400">Opcional</span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-2 text-zinc-500 font-mono text-sm">$</span>
+                                <input type="number" id="tip-amount" value="0" min="0" step="10" oninput="renderReceipt()"
+                                    class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-xl pl-7 pr-3 py-2 text-sm font-mono text-white focus:outline-none">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Notas / Garantía</label>
+                            <input type="text" id="invoice-notes" placeholder="Ej. Garantía 24h IC" oninput="renderReceipt()"
+                                class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none">
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN: Live Ticket Preview & Export Actions (5 cols on lg) -->
+            <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
+                
+                <!-- Action Buttons Bar -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 no-print">
+                    <button onclick="copyDiscordMarkdown()" class="col-span-2 sm:col-span-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/20 cursor-pointer">
+                        <i class="fa-brands fa-discord text-lg"></i>
+                        <span>Copiar para Discord</span>
+                    </button>
+                    <button onclick="saveAndPrint()" class="col-span-2 sm:col-span-1 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold py-3 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer">
+                        <i class="fa-solid fa-print"></i>
+                        <span>Imprimir / PDF</span>
+                    </button>
+                </div>
+
+                <!-- Save to History Button -->
+                <button onclick="saveCurrentInvoice(true)" class="w-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-medium py-2.5 px-4 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer no-print">
+                    <i class="fa-solid fa-floppy-disk text-amber-500"></i>
+                    <span>Guardar Factura en el Historial Local</span>
+                </button>
+
+                <!-- RECEIPT PREVIEW CARD (Screenshot Ready) -->
+                <div id="printable-receipt" class="bg-zinc-900 border-2 border-zinc-800 rounded-2xl overflow-hidden shadow-2xl relative">
+                    <!-- Top Hazard / Streetwear Accent Stripe -->
+                    <div class="h-2.5 w-full bg-gradient-to-r from-amber-500 via-orange-500 to-red-600"></div>
+
+                    <div class="p-6 sm:p-7 space-y-5">
+                        <!-- Receipt Header -->
+                        <div class="flex items-start justify-between border-b border-dashed border-zinc-700 pb-4">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="w-7 h-7 rounded-lg bg-amber-500 text-zinc-950 flex items-center justify-center font-bold text-sm">
+                                        <i class="fa-solid fa-wrench"></i>
+                                    </span>
+                                    <h3 class="font-display font-bold text-xl tracking-wider uppercase text-white print-dark-text">
+                                        LOS VAGOS
+                                    </h3>
+                                </div>
+                                <p class="text-[11px] font-mono uppercase tracking-widest text-amber-500 mt-0.5">
+                                    TALLER MECÁNICO & TUNING • ER:LC
+                                </p>
+                                <p class="text-[11px] text-zinc-400 print-muted-text mt-1">
+                                    Liberty County • Servicio 24/7
+                                </p>
+                            </div>
+                            <div class="text-right">
+                                <span class="inline-block bg-zinc-950 print-bg-light border border-zinc-700 px-2.5 py-1 rounded-lg font-mono font-bold text-amber-400 print-dark-text text-sm" id="preview-inv-num">
+                                    #LV-001
+                                </span>
+                                <p class="text-[11px] font-mono text-zinc-400 print-muted-text mt-1.5" id="preview-datetime">
+                                    --/--/---- --:--
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Mechanic & Client Grid -->
+                        <div class="grid grid-cols-2 gap-3 bg-zinc-950/80 print-bg-light p-3.5 rounded-xl border border-zinc-800/90 text-xs">
+                            <div>
+                                <span class="text-[10px] uppercase tracking-wider text-zinc-500 block">Atendido por</span>
+                                <span class="font-semibold text-white print-dark-text block truncate" id="preview-mech">Sin especificar</span>
+                                <span class="text-[11px] font-mono text-zinc-400 print-muted-text block truncate" id="preview-mech-dc"></span>
+                            </div>
+                            <div class="border-l border-zinc-800 pl-3">
+                                <span class="text-[10px] uppercase tracking-wider text-zinc-500 block">Cliente</span>
+                                <span class="font-semibold text-white print-dark-text block truncate" id="preview-client">Consumidor Final</span>
+                                <div class="flex items-center gap-1.5 mt-0.5">
+                                    <span class="px-1.5 py-0.2 bg-amber-500/20 text-amber-300 print-dark-text border border-amber-500/30 rounded font-mono text-[10px] font-bold" id="preview-plate">S/M</span>
+                                    <span class="text-[11px] text-zinc-400 print-muted-text truncate" id="preview-model">Vehículo</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Receipt Line Items -->
+                        <div>
+                            <div class="flex justify-between text-[10px] font-mono uppercase tracking-wider text-zinc-500 border-b border-zinc-800 pb-1.5 mb-2">
+                                <span>Descripción</span>
+                                <span>Importe</span>
+                            </div>
+                            <div id="preview-items-list" class="space-y-2 min-h-[90px]">
+                                <!-- Rendered via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Totals Section -->
+                        <div class="border-t border-dashed border-zinc-700 pt-3.5 space-y-1.5 font-mono text-xs">
+                            <div class="flex justify-between text-zinc-400 print-muted-text">
+                                <span>SUBTOTAL:</span>
+                                <span id="preview-subtotal">$0</span>
+                            </div>
+                            <div id="preview-discount-row" class="flex justify-between text-emerald-400 hidden">
+                                <span>DESCUENTO (<span id="preview-discount-pct">0</span>%):</span>
+                                <span id="preview-discount-val">-$0</span>
+                            </div>
+                            <div id="preview-tip-row" class="flex justify-between text-amber-400 hidden">
+                                <span>PROPINA / EXTRA:</span>
+                                <span id="preview-tip-val">+$0</span>
+                            </div>
+                            <div class="flex justify-between items-center text-base sm:text-lg font-bold text-white print-dark-text pt-2 border-t border-zinc-800 mt-2">
+                                <span class="font-display tracking-wider uppercase">TOTAL A PAGAR</span>
+                                <span class="text-amber-400 print-dark-text text-xl" id="preview-total">$0</span>
+                            </div>
+                        </div>
+
+                        <!-- Notes & Stamp Footer -->
+                        <div class="pt-3 border-t border-zinc-800/80 flex items-center justify-between gap-3">
+                            <div class="text-[11px] text-zinc-400 print-muted-text italic" id="preview-notes-box">
+                                ¡Gracias por confiar en Los Vagos!
+                            </div>
+                            <!-- Paid / Verified Stamp -->
+                            <div class="border-2 border-emerald-500/60 text-emerald-400 px-2.5 py-0.5 rounded-md font-display font-bold text-xs uppercase tracking-widest -rotate-3 select-none shrink-0">
+                                VERIFICADO
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Decorative Bottom Barcode Strip -->
+                    <div class="bg-zinc-950 print-bg-light px-6 py-3 border-t border-zinc-800 flex items-center justify-between text-[10px] font-mono text-zinc-500">
+                        <span>ER:LC ROLEPLAY SYSTEM</span>
+                        <span class="tracking-widest">|||| ||| || |||| | |||</span>
+                        <span>LOS VAGOS GARAGE</span>
+                    </div>
+                </div>
+
+                <p class="text-center text-xs text-zinc-500 no-print">
+                    <i class="fa-solid fa-camera text-amber-500/70 mr-1"></i>
+                    Tarjeta optimizada para captura de pantalla rápida (<kbd class="bg-zinc-800 px-1.5 py-0.5 rounded text-zinc-300">Win+Shift+S</kbd>) o envío a Discord.
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Slide-over History Drawer -->
+    <div id="history-drawer" class="fixed inset-0 z-50 hidden">
+        <!-- Backdrop -->
+        <div onclick="toggleHistoryDrawer()" class="fixed inset-0 bg-black/75 backdrop-blur-xs transition-opacity"></div>
+        
+        <!-- Drawer Panel -->
+        <div class="fixed inset-y-0 right-0 max-w-md w-full bg-zinc-950 border-l border-zinc-800 shadow-2xl flex flex-col z-10">
+            <div class="p-5 border-b border-zinc-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-clock-rotate-left text-amber-500 text-lg"></i>
+                    <h3 class="font-display font-bold text-lg uppercase tracking-wide text-white">Historial de Facturas</h3>
+                </div>
+                <button onclick="toggleHistoryDrawer()" class="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-4 bg-zinc-900/50 border-b border-zinc-800 flex items-center justify-between text-xs text-zinc-400">
+                <span>Guardadas localmente en tu navegador</span>
+                <button onclick="clearAllHistory()" class="text-red-400 hover:text-red-300 font-medium flex items-center gap-1 cursor-pointer">
+                    <i class="fa-solid fa-trash-can"></i> Borrar todo
+                </button>
+            </div>
+
+            <div id="history-list" class="flex-1 overflow-y-auto p-4 space-y-3">
+                <!-- Rendered via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // --- 1. INITIAL DATA & CONFIGURATION ---
+        const DEFAULT_CATALOG = [
+            { id: 'srv-1', name: 'Reparación Completa', price: 500, icon: 'fa-screwdriver-wrench', color: 'text-amber-400' },
+            { id: 'srv-2', name: 'Reparación de Motor', price: 300, icon: 'fa-gears', color: 'text-orange-400' },
+            { id: 'srv-3', name: 'Cambio de Neumáticos / Ruedas', price: 150, icon: 'fa-ring', color: 'text-zinc-300' },
+            { id: 'srv-4', name: 'Pintura / Cambio de Color', price: 400, icon: 'fa-spray-can-sparkles', color: 'text-purple-400' },
+            { id: 'srv-5', name: 'Tuning / Mejora de Rendimiento', price: 1200, icon: 'fa-gauge-high', color: 'text-red-400' },
+            { id: 'srv-6', name: 'Grúa / Remolque', price: 250, icon: 'fa-truck-pickup', color: 'text-yellow-400' },
+            { id: 'srv-7', name: 'Revisión General / ITV', price: 200, icon: 'fa-clipboard-check', color: 'text-emerald-400' },
+            { id: 'srv-8', name: 'Limpieza / Detailing', price: 100, icon: 'fa-soap', color: 'text-sky-400' }
+        ];
+
+        // App State
+        let catalog = [];
+        let invoiceItems = [];
+        let invoiceHistory = [];
+        let invoiceCounter = 1;
+
+        // --- 2. INITIALIZATION ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadStateFromStorage();
+            updateDateTime();
+            renderCatalog();
+            renderItemsTable();
+            renderReceipt();
+            renderHistory();
+        });
+
+        function loadStateFromStorage() {
+            try {
+                // Load custom catalog prices if edited previously
+                const savedCatalog = localStorage.getItem('losvagos_catalog');
+                catalog = savedCatalog ? JSON.parse(savedCatalog) : JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+
+                // Load saved mechanic info for convenience
+                const savedMech = localStorage.getItem('losvagos_mechanic');
+                if (savedMech) {
+                    const mechData = JSON.parse(savedMech);
+                    document.getElementById('mech-roblox').value = mechData.roblox || '';
+                    document.getElementById('mech-discord').value = mechData.discord || '';
+                }
+
+                // Load invoice history
+                const savedHistory = localStorage.getItem('losvagos_history');
+                invoiceHistory = savedHistory ? JSON.parse(savedHistory) : [];
+
+                // Load invoice sequence counter
+                const savedCounter = localStorage.getItem('losvagos_counter');
+                invoiceCounter = savedCounter ? parseInt(savedCounter, 10) : (invoiceHistory.length + 1);
+                document.getElementById('invoice-number').value = formatInvoiceNumber(invoiceCounter);
+            } catch (e) {
+                console.error('Error loading storage:', e);
+                catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+            }
+        }
+
+        function formatInvoiceNumber(num) {
+            return `#LV-${String(num).padStart(3, '0')}`;
+        }
+
+        function updateDateTime() {
+            const now = new Date();
+            const day = String(now.getDate()).padStart(2, '0');
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const year = now.getFullYear();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const formatted = `${day}/${month}/${year} ${hours}:${minutes}`;
+            document.getElementById('invoice-datetime').value = formatted;
+            renderReceipt();
+        }
+
+        function formatCurrency(amount) {
+            return '$' + Number(amount).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        }
+
+        // --- 3. CATALOG MANAGEMENT ---
+        function renderCatalog() {
+            const grid = document.getElementById('catalog-grid');
+            grid.innerHTML = '';
+
+            catalog.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'group bg-zinc-950/90 hover:bg-zinc-800/90 border border-zinc-800 hover:border-amber-500/50 rounded-xl p-3 transition flex items-center justify-between gap-2';
+                
+                card.innerHTML = `
+                    <button type="button" onclick="addCatalogItem(${index})" class="flex items-center gap-2.5 text-left flex-1 min-w-0 cursor-pointer">
+                        <div class="w-9 h-9 rounded-lg bg-zinc-900 border border-zinc-800 group-hover:border-amber-500/40 flex items-center justify-center shrink-0 transition">
+                            <i class="fa-solid ${item.icon} ${item.color} text-sm"></i>
+                        </div>
+                        <div class="truncate">
+                            <div class="text-xs sm:text-sm font-medium text-zinc-200 group-hover:text-white truncate">${item.name}</div>
+                            <div class="text-[11px] text-amber-500/80 font-mono flex items-center gap-1">
+                                <i class="fa-solid fa-plus text-[9px]"></i> Añadir servicio
+                            </div>
+                        </div>
+                    </button>
+                    <div class="flex items-center bg-zinc-900 border border-zinc-700 focus-within:border-amber-500 rounded-lg px-2 py-1 shrink-0" title="Editar precio base">
+                        <span class="text-xs font-mono text-zinc-400 mr-0.5">$</span>
+                        <input type="number" value="${item.price}" min="0" step="10"
+                            onchange="updateCatalogPrice(${index}, this.value)"
+                            class="w-14 bg-transparent font-mono text-xs sm:text-sm font-bold text-amber-400 text-right focus:outline-none">
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function updateCatalogPrice(index, newPrice) {
+            const parsed = Math.max(0, parseFloat(newPrice) || 0);
+            catalog[index].price = parsed;
+            localStorage.setItem('losvagos_catalog', JSON.stringify(catalog));
+            showToast(`Precio actualizado: ${catalog[index].name} (${formatCurrency(parsed)})`, 'info');
+        }
+
+        function resetCatalogDefaults() {
+            catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+            localStorage.setItem('losvagos_catalog', JSON.stringify(catalog));
+            renderCatalog();
+            showToast('Precios del catálogo restaurados a valores por defecto.', 'info');
+        }
+
+        function addCatalogItem(index) {
+            const service = catalog[index];
+            const existingIndex = invoiceItems.findIndex(i => i.name === service.name && i.price === service.price);
+
+            if (existingIndex > -1) {
+                invoiceItems[existingIndex].qty += 1;
+            } else {
+                invoiceItems.push({
+                    id: Date.now() + Math.random(),
+                    name: service.name,
+                    qty: 1,
+                    price: service.price
+                });
+            }
+            renderItemsTable();
+            renderReceipt();
+            showToast(`+ ${service.name} añadido`, 'success');
+        }
+
+        // --- 4. INVOICE LINE ITEMS ---
+        function addCustomItem(e) {
+            e.preventDefault();
+            const descInput = document.getElementById('custom-desc');
+            const qtyInput = document.getElementById('custom-qty');
+            const priceInput = document.getElementById('custom-price');
+
+            const name = descInput.value.trim();
+            const qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+            const price = Math.max(0, parseFloat(priceInput.value) || 0);
+
+            if (!name) return;
+
+            invoiceItems.push({
+                id: Date.now() + Math.random(),
+                name,
+                qty,
+                price
+            });
+
+            descInput.value = '';
+            qtyInput.value = '1';
+            priceInput.value = '';
+
+            renderItemsTable();
+            renderReceipt();
+            showToast(`Concepto "${name}" añadido`, 'success');
+        }
+
+        function updateItemQty(id, delta) {
+            const idx = invoiceItems.findIndex(i => i.id === id);
+            if (idx === -1) return;
+            invoiceItems[idx].qty += delta;
+            if (invoiceItems[idx].qty <= 0) {
+                invoiceItems.splice(idx, 1);
+            }
+            renderItemsTable();
+            renderReceipt();
+        }
+
+        function removeItem(id) {
+            invoiceItems = invoiceItems.filter(i => i.id !== id);
+            renderItemsTable();
+            renderReceipt();
+        }
+
+        function renderItemsTable() {
+            const tbody = document.getElementById('items-table-body');
+            const emptyMsg = document.getElementById('empty-items-msg');
+            tbody.innerHTML = '';
+
+            if (invoiceItems.length === 0) {
+                emptyMsg.classList.remove('hidden');
+                return;
+            }
+            emptyMsg.classList.add('hidden');
+
+            invoiceItems.forEach(item => {
+                const lineTotal = item.qty * item.price;
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-zinc-800/40 transition';
+                tr.innerHTML = `
+                    <td class="py-2.5 px-2 font-medium text-zinc-200">${escapeHtml(item.name)}</td>
+                    <td class="py-2.5 px-2">
+                        <div class="flex items-center justify-center gap-1.5">
+                            <button type="button" onclick="updateItemQty(${item.id}, -1)" class="w-6 h-6 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center text-xs cursor-pointer">-</button>
+                            <span class="font-mono text-xs w-5 text-center">${item.qty}</span>
+                            <button type="button" onclick="updateItemQty(${item.id}, 1)" class="w-6 h-6 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center text-xs cursor-pointer">+</button>
+                        </div>
+                    </td>
+                    <td class="py-2.5 px-2 text-right font-mono text-xs text-zinc-400">${formatCurrency(item.price)}</td>
+                    <td class="py-2.5 px-2 text-right font-mono text-xs font-bold text-amber-400">${formatCurrency(lineTotal)}</td>
+                    <td class="py-2.5 px-1 text-center">
+                        <button type="button" onclick="removeItem(${item.id})" class="text-zinc-500 hover:text-red-400 p-1 transition cursor-pointer" title="Eliminar línea">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // --- 5. CALCULATIONS & LIVE RECEIPT PREVIEW ---
+        function calculateTotals() {
+            const subtotal = invoiceItems.reduce((sum, item) => sum + (item.qty * item.price), 0);
+            const discountPct = Math.min(100, Math.max(0, parseFloat(document.getElementById('discount-percent').value) || 0));
+            const tip = Math.max(0, parseFloat(document.getElementById('tip-amount').value) || 0);
+
+            const discountAmount = Math.round(subtotal * (discountPct / 100));
+            const total = Math.max(0, subtotal - discountAmount + tip);
+
+            return { subtotal, discountPct, discountAmount, tip, total };
+        }
+
+        function renderReceipt() {
+            // Save mechanic info automatically so they don't retype it every time
+            const mechRoblox = document.getElementById('mech-roblox').value.trim();
+            const mechDiscord = document.getElementById('mech-discord').value.trim();
+            localStorage.setItem('losvagos_mechanic', JSON.stringify({ roblox: mechRoblox, discord: mechDiscord }));
+
+            // Header & Metadata
+            const invNum = document.getElementById('invoice-number').value.trim() || '#LV-001';
+            const dateTime = document.getElementById('invoice-datetime').value.trim();
+            const clientRoblox = document.getElementById('client-roblox').value.trim();
+            const plate = document.getElementById('vehicle-plate').value.trim();
+            const model = document.getElementById('vehicle-model').value.trim();
+            const notes = document.getElementById('invoice-notes').value.trim();
+
+            document.getElementById('preview-inv-num').textContent = invNum;
+            document.getElementById('preview-datetime').textContent = dateTime;
+            document.getElementById('preview-mech').textContent = mechRoblox || 'Mecánico Los Vagos';
+            document.getElementById('preview-mech-dc').textContent = mechDiscord ? `DC: ${mechDiscord}` : '';
+            document.getElementById('preview-client').textContent = clientRoblox || 'Cliente Particular';
+            document.getElementById('preview-plate').textContent = plate || 'SIN PLACA';
+            document.getElementById('preview-model').textContent = model || 'Vehículo estándar';
+            document.getElementById('preview-notes-box').textContent = notes || '¡Gracias por confiar en Taller Los Vagos!';
+
+            // Items List
+            const listContainer = document.getElementById('preview-items-list');
+            listContainer.innerHTML = '';
+
+            if (invoiceItems.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="text-center py-6 text-zinc-600 text-xs font-mono italic">
+                        [ Esperando servicios mecánicos... ]
+                    </div>
+                `;
+            } else {
+                invoiceItems.forEach(item => {
+                    const row = document.createElement('div');
+                    row.className = 'flex justify-between items-start gap-2 text-xs';
+                    row.innerHTML = `
+                        <div class="text-zinc-200 print-dark-text">
+                            <span class="font-mono text-amber-500 print-dark-text font-bold mr-1">${item.qty}x</span>
+                            <span>${escapeHtml(item.name)}</span>
+                        </div>
+                        <span class="font-mono text-zinc-300 print-dark-text shrink-0">${formatCurrency(item.qty * item.price)}</span>
+                    `;
+                    listContainer.appendChild(row);
+                });
+            }
+
+            // Totals
+            const { subtotal, discountPct, discountAmount, tip, total } = calculateTotals();
+            document.getElementById('preview-subtotal').textContent = formatCurrency(subtotal);
+
+            const discountRow = document.getElementById('preview-discount-row');
+            if (discountPct > 0 && discountAmount > 0) {
+                discountRow.classList.remove('hidden');
+                document.getElementById('preview-discount-pct').textContent = discountPct;
+                document.getElementById('preview-discount-val').textContent = `-${formatCurrency(discountAmount)}`;
+            } else {
+                discountRow.classList.add('hidden');
+            }
+
+            const tipRow = document.getElementById('preview-tip-row');
+            if (tip > 0) {
+                tipRow.classList.remove('hidden');
+                document.getElementById('preview-tip-val').textContent = `+${formatCurrency(tip)}`;
+            } else {
+                tipRow.classList.add('hidden');
+            }
+
+            document.getElementById('preview-total').textContent = formatCurrency(total);
+        }
+
+        // --- 6. DISCORD MARKDOWN EXPORT & CLIPBOARD ---
+        function copyDiscordMarkdown() {
+            if (invoiceItems.length === 0) {
+                showToast('Añade al menos un servicio antes de copiar la factura.', 'error');
+                return;
+            }
+
+            const invNum = document.getElementById('invoice-number').value.trim() || '#LV-001';
+            const dateTime = document.getElementById('invoice-datetime').value.trim();
+            const mechRoblox = document.getElementById('mech-roblox').value.trim() || 'No especificado';
+            const mechDiscord = document.getElementById('mech-discord').value.trim();
+            const clientRoblox = document.getElementById('client-roblox').value.trim() || 'No especificado';
+            const plate = document.getElementById('vehicle-plate').value.trim() || 'S/M';
+            const model = document.getElementById('vehicle-model').value.trim() || 'No especificado';
+            const notes = document.getElementById('invoice-notes').value.trim();
+
+            const { subtotal, discountPct, discountAmount, tip, total } = calculateTotals();
+
+            const itemsLines = invoiceItems.map(item => {
+                const lineTotal = formatCurrency(item.qty * item.price);
+                return `• ${item.qty}x ${item.name} — ${lineTotal}`;
+            }).join('\n');
+
+            let totalsBlock = `Subtotal: ${formatCurrency(subtotal)}`;
+            if (discountPct > 0) totalsBlock += `\nDescuento (${discountPct}%): -${formatCurrency(discountAmount)}`;
+            if (tip > 0) totalsBlock += `\nPropina / Extra: +${formatCurrency(tip)}`;
+            totalsBlock += `\nTOTAL COBRADO: ${formatCurrency(total)}`;
+
+            const discordText = [
+                `🔧 **TALLER MECÁNICO LOS VAGOS — FACTURA ${invNum}**`,
+                `\`\`\`yaml`,
+                `Fecha: ${dateTime}`,
+                `Mecánico: ${mechRoblox}${mechDiscord ? ` (${mechDiscord})` : ''}`,
+                `Cliente: ${clientRoblox}`,
+                `Vehículo: ${model} | Matrícula: [${plate}]`,
+                `----------------------------------------`,
+                `SERVICIOS REALIZADOS:`,
+                itemsLines,
+                `----------------------------------------`,
+                totalsBlock,
+                notes ? `Notas: ${notes}` : null,
+                `\`\`\``
+            ].filter(Boolean).join('\n');
+
+            // Copy using fallback-safe textarea + execCommand('copy') for iFrame compatibility
+            const textarea = document.createElement('textarea');
+            textarea.value = discordText;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast('¡Resumen copiado! Listo para pegar en Discord (Ctrl+V).', 'success');
+                // Also auto-save to history silently so logs aren't lost
+                saveCurrentInvoice(false);
+            } catch (err) {
+                showToast('No se pudo copiar al portapapeles.', 'error');
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        function saveAndPrint() {
+            if (invoiceItems.length === 0) {
+                showToast('Añade al menos un servicio antes de imprimir.', 'error');
+                return;
+            }
+            saveCurrentInvoice(false);
+            window.print();
+        }
+
+        // --- 7. HISTORY MANAGEMENT (LOCALSTORAGE) ---
+        function saveCurrentInvoice(notify = true) {
+            if (invoiceItems.length === 0) {
+                if (notify) showToast('La factura está vacía. Añade algún servicio.', 'error');
+                return;
+            }
+
+            const invNum = document.getElementById('invoice-number').value.trim() || '#LV-001';
+            const totals = calculateTotals();
+
+            const record = {
+                id: Date.now(),
+                invNum,
+                dateTime: document.getElementById('invoice-datetime').value.trim(),
+                mechRoblox: document.getElementById('mech-roblox').value.trim(),
+                mechDiscord: document.getElementById('mech-discord').value.trim(),
+                clientRoblox: document.getElementById('client-roblox').value.trim() || 'Cliente Particular',
+                plate: document.getElementById('vehicle-plate').value.trim() || 'S/M',
+                model: document.getElementById('vehicle-model').value.trim() || 'Vehículo',
+                notes: document.getElementById('invoice-notes').value.trim(),
+                discountPct: totals.discountPct,
+                tip: totals.tip,
+                total: totals.total,
+                items: JSON.parse(JSON.stringify(invoiceItems))
+            };
+
+            // Update existing if same invoice number was just saved, otherwise prepend
+            const existingIdx = invoiceHistory.findIndex(h => h.invNum === invNum);
+            if (existingIdx > -1) {
+                invoiceHistory[existingIdx] = record;
+            } else {
+                invoiceHistory.unshift(record);
+            }
+
+            localStorage.setItem('losvagos_history', JSON.stringify(invoiceHistory));
+            renderHistory();
+
+            if (notify) {
+                showToast(`Factura ${invNum} guardada en el historial.`, 'success');
+            }
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            const badge = document.getElementById('history-badge');
+            badge.textContent = invoiceHistory.length;
+
+            if (invoiceHistory.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-12 text-zinc-500 text-sm">
+                        <i class="fa-solid fa-folder-open text-3xl mb-3 text-zinc-700 block"></i>
+                        No hay facturas guardadas todavía.
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = '';
+            invoiceHistory.forEach(rec => {
+                const card = document.createElement('div');
+                card.className = 'bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-xl p-3.5 transition space-y-2';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono font-bold text-amber-400 text-sm">${escapeHtml(rec.invNum)}</span>
+                            <span class="text-[11px] text-zinc-500 font-mono">${escapeHtml(rec.dateTime)}</span>
+                        </div>
+                        <span class="font-mono font-bold text-emerald-400 text-sm">${formatCurrency(rec.total)}</span>
+                    </div>
+                    <div class="text-xs text-zinc-300 flex items-center justify-between">
+                        <span><i class="fa-solid fa-user text-zinc-500 mr-1"></i> ${escapeHtml(rec.clientRoblox)}</span>
+                        <span class="font-mono text-[11px] bg-zinc-950 px-2 py-0.5 rounded border border-zinc-800 text-zinc-400">${escapeHtml(rec.plate)}</span>
+                    </div>
+                    <div class="text-[11px] text-zinc-500 truncate">
+                        ${rec.items.map(i => `${i.qty}x ${i.name}`).join(', ')}
+                    </div>
+                    <div class="pt-2 border-t border-zinc-800/80 flex items-center justify-end gap-2">
+                        <button onclick="loadInvoiceFromHistory(${rec.id})" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-amber-500 hover:text-zinc-950 text-zinc-200 text-xs font-medium transition cursor-pointer">
+                            <i class="fa-solid fa-eye mr-1"></i> Cargar
+                        </button>
+                        <button onclick="deleteHistoryItem(${rec.id})" class="px-2.5 py-1 rounded-lg bg-zinc-950 hover:bg-red-600/20 text-zinc-500 hover:text-red-400 text-xs transition cursor-pointer" title="Eliminar">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function loadInvoiceFromHistory(id) {
+            const rec = invoiceHistory.find(h => h.id === id);
+            if (!rec) return;
+
+            document.getElementById('invoice-number').value = rec.invNum;
+            document.getElementById('invoice-datetime').value = rec.dateTime;
+            document.getElementById('mech-roblox').value = rec.mechRoblox || '';
+            document.getElementById('mech-discord').value = rec.mechDiscord || '';
+            document.getElementById('client-roblox').value = rec.clientRoblox || '';
+            document.getElementById('vehicle-plate').value = rec.plate === 'S/M' ? '' : rec.plate;
+            document.getElementById('vehicle-model').value = rec.model === 'Vehículo' ? '' : rec.model;
+            document.getElementById('invoice-notes').value = rec.notes || '';
+            document.getElementById('discount-percent').value = rec.discountPct || 0;
+            document.getElementById('tip-amount').value = rec.tip || 0;
+
+            invoiceItems = JSON.parse(JSON.stringify(rec.items));
+            renderItemsTable();
+            renderReceipt();
+            toggleHistoryDrawer();
+            showToast(`Factura ${rec.invNum} cargada en el editor.`, 'info');
+        }
+
+        function deleteHistoryItem(id) {
+            invoiceHistory = invoiceHistory.filter(h => h.id !== id);
+            localStorage.setItem('losvagos_history', JSON.stringify(invoiceHistory));
+            renderHistory();
+            showToast('Registro eliminado del historial.', 'info');
+        }
+
+        function clearAllHistory() {
+            if (invoiceHistory.length === 0) return;
+            openConfirmModal(
+                'Vaciar Historial',
+                '¿Estás seguro de que quieres eliminar todas las facturas guardadas en este navegador? Esta acción no se puede deshacer.',
+                () => {
+                    invoiceHistory = [];
+                    localStorage.setItem('losvagos_history', JSON.stringify([]));
+                    renderHistory();
+                    showToast('Historial vaciado por completo.', 'info');
+                }
+            );
+        }
+
+        function resetForm() {
+            // Increment invoice number automatically
+            invoiceCounter += 1;
+            localStorage.setItem('losvagos_counter', invoiceCounter);
+            document.getElementById('invoice-number').value = formatInvoiceNumber(invoiceCounter);
+
+            // Clear client & items, keep mechanic name
+            document.getElementById('client-roblox').value = '';
+            document.getElementById('vehicle-plate').value = '';
+            document.getElementById('vehicle-model').value = '';
+            document.getElementById('discount-percent').value = '0';
+            document.getElementById('tip-amount').value = '0';
+            document.getElementById('invoice-notes').value = '';
+            invoiceItems = [];
+
+            updateDateTime();
+            renderItemsTable();
+            renderReceipt();
+            showToast(`Nueva factura ${formatInvoiceNumber(invoiceCounter)} lista.`, 'info');
+        }
+
+        // --- 8. UI HELPERS (DRAWER, TOASTS, MODAL, SANITIZATION) ---
+        function toggleHistoryDrawer() {
+            const drawer = document.getElementById('history-drawer');
+            drawer.classList.toggle('hidden');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: 'bg-zinc-900 border-emerald-500/60 text-emerald-300',
+                error: 'bg-zinc-900 border-red-500/60 text-red-300',
+                info: 'bg-zinc-900 border-amber-500/60 text-amber-300'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-circle-exclamation text-red-400',
+                info: 'fa-bolt text-amber-400'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-2xl text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
+
+            container.appendChild(toast);
+
+            // Animate in
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            // Auto dismiss
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+
+            okBtn.onclick = () => {
+                cleanup();
+                onConfirm();
+            };
+            cancelBtn.onclick = cleanup;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
